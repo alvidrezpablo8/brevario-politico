@@ -6,16 +6,16 @@
   <title>El Brevario Político</title>
   <!-- Tailwind CSS with line-clamp plugin via CDN -->
   <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+  <!-- React and ReactDOM UMD builds -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <!-- Babel for JSX transformation in the browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 </head>
 <body class="bg-neutral-50 text-neutral-900 min-h-screen">
-  <!-- Root element where the React app will mount -->
   <div id="root"></div>
 
-  <!-- Load React and ReactDOM as ES modules from a CDN -->
-  <script type="module">
-    import React, { useEffect, useMemo, useRef, useState } from 'https://cdn.skypack.dev/react@18';
-    import { createRoot } from 'https://cdn.skypack.dev/react-dom@18/client';
-
+  <script type="text/babel">
     // ======================
     // Utilidades
     // ======================
@@ -89,26 +89,23 @@
     // APP PRINCIPAL
     // ======================
     function BrevarioPoliticoApp() {
-      const [menuOpen, setMenuOpen] = useState(false);
-      const [adminOpen, setAdminOpen] = useState(false);
-      const [articles, setArticles] = useState(() => loadLS(LS_KEY, demoArticles));
-      const [tiktoks, setTiktoks] = useState(() => loadLS(LS_TIKTOK, demoTikToks));
+      const [menuOpen, setMenuOpen] = React.useState(false);
+      const [adminOpen, setAdminOpen] = React.useState(false);
+      const [articles, setArticles] = React.useState(() => loadLS(LS_KEY, demoArticles));
+      const [tiktoks, setTiktoks] = React.useState(() => loadLS(LS_TIKTOK, demoTikToks));
 
-      useEffect(() => saveLS(LS_KEY, articles), [articles]);
-      useEffect(() => saveLS(LS_TIKTOK, tiktoks), [tiktoks]);
+      React.useEffect(() => saveLS(LS_KEY, articles), [articles]);
+      React.useEffect(() => saveLS(LS_TIKTOK, tiktoks), [tiktoks]);
 
       return (
         <div className="min-h-screen bg-neutral-50 text-neutral-900">
           <TopBar onOpenAdmin={() => setAdminOpen(true)} menuOpen={menuOpen} setMenuOpen={setMenuOpen} />
-
           <main className="mx-auto max-w-6xl px-4 pb-24">
             <Hero articles={articles} />
             <NewsStream articles={articles} />
             <VideoColumns tiktoks={tiktoks} />
           </main>
-
           <Footer />
-
           {adminOpen && (
             <AdminPanel
               articles={articles}
@@ -123,7 +120,7 @@
     }
 
     // ======================
-    // NAVBAR (sin "Extra" y sin "Cronos" / "Elección Judicial")
+    // NAVBAR
     // ======================
     function TopBar({ onOpenAdmin, menuOpen, setMenuOpen }) {
       const items = [
@@ -183,15 +180,15 @@
     }
 
     // ======================
-    // HERO (destacada rotatoria + secundarias)
+    // HERO
     // ======================
     function Hero({ articles }) {
-      const featured = useMemo(() => articles.filter(a => a.featured).sort((a,b) => new Date(b.date) - new Date(a.date)), [articles]);
-      const secondaries = useMemo(() => articles.filter(a => !a.featured).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,6), [articles]);
-      const [idx, setIdx] = useState(0);
-      const timerRef = useRef(null);
+      const featured = React.useMemo(() => articles.filter(a => a.featured).sort((a,b) => new Date(b.date) - new Date(a.date)), [articles]);
+      const secondaries = React.useMemo(() => articles.filter(a => !a.featured).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,6), [articles]);
+      const [idx, setIdx] = React.useState(0);
+      const timerRef = React.useRef(null);
 
-      useEffect(() => {
+      React.useEffect(() => {
         if (!featured.length) return;
         timerRef.current = setInterval(() => setIdx(i => (i + 1) % featured.length), 6000);
         return () => clearInterval(timerRef.current);
@@ -201,7 +198,6 @@
 
       return (
         <section className="mt-6">
-          {/* Cinta de secundarias */}
           <div className="mb-3 flex gap-3 overflow-x-auto pb-2">
             {secondaries.map((a) => (
               <article key={a.id} className="min-w-[240px] flex-1 rounded-xl border border-neutral-200 bg-white hover:shadow-sm">
@@ -215,8 +211,6 @@
               </article>
             ))}
           </div>
-
-          {/* Destacada rotatoria (una visible) */}
           {current && (
             <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white">
               <button
@@ -233,7 +227,6 @@
               >
                 ›
               </button>
-
               <div className="grid gap-0 md:grid-cols-2">
                 <div className="aspect-video w-full overflow-hidden md:aspect-auto md:h-[420px]">
                   <img src={current.image} alt="" className="h-full w-full object-cover" />
@@ -255,7 +248,7 @@
     // Listado de últimas
     // ======================
     function NewsStream({ articles }) {
-      const ordered = useMemo(() => [...articles].sort((a, b) => new Date(b.date) - new Date(a.date)), [articles]);
+      const ordered = React.useMemo(() => [...articles].sort((a, b) => new Date(b.date) - new Date(a.date)), [articles]);
       return (
         <section className="mt-10" id="local">
           <div className="mb-4 flex items-center justify-between">
@@ -299,15 +292,16 @@
         </section>
       );
     }
+
     const extractVideoId = (url) => (url.match(/video\/(\d+)/)?.[1] ?? "");
 
     // ======================
-    // Panel de administración (CRUD simple con localStorage)
+    // Panel de administración
     // ======================
     function AdminPanel({ articles, setArticles, tiktoks, setTiktoks, onClose }) {
       const empty = { id: uuid(), title: "", summary: "", image: "", category: "Local", date: new Date().toISOString(), featured: false };
-      const [draft, setDraft] = useState(empty);
-      const [tikDraft, setTikDraft] = useState("");
+      const [draft, setDraft] = React.useState(empty);
+      const [tikDraft, setTikDraft] = React.useState("");
 
       const addArticle = () => {
         if (!draft.title || !draft.image) return alert("Agrega al menos título e imagen");
@@ -327,7 +321,6 @@
               <h3 className="text-lg font-semibold">Actualizar portada</h3>
               <button onClick={onClose} className="rounded-xl border border-neutral-300 px-3 py-1.5 text-sm">Cerrar</button>
             </div>
-
             <div className="grid gap-8 md:grid-cols-2">
               {/* Formulario artículo */}
               <div>
@@ -355,7 +348,6 @@
                   </div>
                 </div>
               </div>
-
               {/* Lista artículos */}
               <div>
                 <h4 className="mb-2 font-semibold">Notas (clic para destacar / borrar)</h4>
@@ -376,7 +368,6 @@
                 </div>
               </div>
             </div>
-
             {/* TikTok manager */}
             <div className="mt-8">
               <h4 className="mb-2 font-semibold">Columnas en video (TikTok)</h4>
@@ -405,7 +396,7 @@
     };
 
     // ======================
-    // Footer (según referencia visual)
+    // Footer
     // ======================
     function Footer() {
       return (
@@ -442,8 +433,9 @@
     }
 
     // Renderizar la aplicación en el DOM
-    const root = createRoot(document.getElementById('root'));
-    root.render(React.createElement(BrevarioPoliticoApp));
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<BrevarioPoliticoApp />);
+
   </script>
 </body>
 </html>
