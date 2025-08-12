@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Brevario Político</title>
+  <!-- Tailwind CSS with line-clamp plugin via CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=line-clamp"></script>
+</head>
+<body class="bg-neutral-50 text-neutral-900 min-h-screen">
+  <!-- Root element where the React app will mount -->
+  <div id="root"></div>
+
+  <!-- Load React and ReactDOM as ES modules from a CDN -->
+  <script type="module">
+    import React, { useEffect, useMemo, useRef, useState } from 'https://cdn.skypack.dev/react@18';
+    import { createRoot } from 'https://cdn.skypack.dev/react-dom@18/client';
+
+    // ======================
+    // Utilidades
+    // ======================
+    const uuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    const LS_KEY = "brevario_articles_v1";
+    const LS_TIKTOK = "brevario_tiktoks_v1";
+
+    const loadLS = (k, fb) => {
+      try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; }
+    };
+    const saveLS = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    // ======================
+    // Datos demo iniciales
+    // ======================
+    const demoArticles = [
+      {
+        id: uuid(),
+        title: "Reforma electoral: claves y escenarios para Chihuahua",
+        summary: "Qué cambia, qué no, y cómo podría impactar a los municipios. Análisis con datos y comparativos internacionales.",
+        image: "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?q=80&w=1200&auto=format&fit=crop",
+        category: "Local",
+        date: new Date().toISOString(),
+        featured: true,
+      },
+      {
+        id: uuid(),
+        title: "Incrementa presión por vivienda asequible: el mapa de precios",
+        summary: "Nuevos desarrollos, regulación y el hueco de la vivienda social: así se movió el mercado este año.",
+        image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1200&auto=format&fit=crop",
+        category: "Economía",
+        date: new Date(Date.now() - 86400000).toISOString(),
+        featured: false,
+      },
+      {
+        id: uuid(),
+        title: "Transporte y caos vial: 5 medidas inmediatas",
+        summary: "Qué se puede hacer ya para destrabar los principales nudos de la capital mientras llega infraestructura.",
+        image: "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=1200&auto=format&fit=crop",
+        category: "Local",
+        date: new Date(Date.now() - 2 * 86400000).toISOString(),
+        featured: false,
+      },
+      {
+        id: uuid(),
+        title: "Panorama nacional: inflación y canasta básica",
+        summary: "Cómo vienen los precios y qué esperar el próximo trimestre, explicado sin tecnicismos.",
+        image: "https://images.unsplash.com/photo-1511690078903-71dc5a49f5e4?q=80&w=1200&auto=format&fit=crop",
+        category: "Nacional",
+        date: new Date(Date.now() - 3 * 86400000).toISOString(),
+        featured: false,
+      },
+      {
+        id: uuid(),
+        title: "Cultura y política: por qué importan las palabras",
+        summary: "Del discurso al voto: marcos mentales y narrativa pública en 5 minutos.",
+        image: "https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?q=80&w=1200&auto=format&fit=crop",
+        category: "Opinión",
+        date: new Date(Date.now() - 4 * 86400000).toISOString(),
+        featured: false,
+      },
+    ];
+
+    const demoTikToks = [
+      "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+      "https://www.tiktok.com/@natgeo/video/7209285335846769962",
+      "https://www.tiktok.com/@nba/video/7337982543859399942",
+    ];
+
+    // ======================
+    // APP PRINCIPAL
+    // ======================
+    function BrevarioPoliticoApp() {
+      const [menuOpen, setMenuOpen] = useState(false);
+      const [adminOpen, setAdminOpen] = useState(false);
+      const [articles, setArticles] = useState(() => loadLS(LS_KEY, demoArticles));
+      const [tiktoks, setTiktoks] = useState(() => loadLS(LS_TIKTOK, demoTikToks));
+
+      useEffect(() => saveLS(LS_KEY, articles), [articles]);
+      useEffect(() => saveLS(LS_TIKTOK, tiktoks), [tiktoks]);
+
+      return (
+        <div className="min-h-screen bg-neutral-50 text-neutral-900">
+          <TopBar onOpenAdmin={() => setAdminOpen(true)} menuOpen={menuOpen} setMenuOpen={setMenuOpen} />
+
+          <main className="mx-auto max-w-6xl px-4 pb-24">
+            <Hero articles={articles} />
+            <NewsStream articles={articles} />
+            <VideoColumns tiktoks={tiktoks} />
+          </main>
+
+          <Footer />
+
+          {adminOpen && (
+            <AdminPanel
+              articles={articles}
+              setArticles={setArticles}
+              tiktoks={tiktoks}
+              setTiktoks={setTiktoks}
+              onClose={() => setAdminOpen(false)}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ======================
+    // NAVBAR (sin "Extra" y sin "Cronos" / "Elección Judicial")
+    // ======================
+    function TopBar({ onOpenAdmin, menuOpen, setMenuOpen }) {
+      const items = [
+        { label: "Inicio", href: "#" },
+        { label: "Local", href: "#local" },
+        { label: "Nacional", href: "#nacional" },
+        { label: "Opinión", href: "#opinion" },
+        { label: "Economía", href: "#economia" },
+        { label: "Espectáculos", href: "#espectaculos" },
+        { label: "Deportes", href: "#deportes" },
+        { label: "Cultura", href: "#cultura" },
+        { label: "Internacional", href: "#internacional" },
+      ];
+      return (
+        <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <button className="md:hidden text-xl" onClick={() => setMenuOpen((v) => !v)} aria-label="Abrir menú">
+                {menuOpen ? '✕' : '☰'}
+              </button>
+              <a href="#" className="text-xl font-bold tracking-tight">
+                <span className="rounded bg-neutral-900 px-2 py-1 text-white">El</span> Brevario Político
+              </a>
+            </div>
+            <nav className="hidden items-center gap-6 md:flex">
+              {items.map((it) => (
+                <a key={it.label} href={it.href} className="text-sm font-medium text-neutral-700 hover:text-black">
+                  {it.label}
+                </a>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={onOpenAdmin}
+                className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium hover:bg-neutral-50"
+                title="Actualizar notas"
+              >
+                <span className="text-base">✎</span> Actualizar
+              </button>
+            </div>
+          </div>
+          {menuOpen && (
+            <div className="border-t border-neutral-200 bg-white md:hidden">
+              <div className="mx-auto max-w-6xl px-4 py-2">
+                <div className="grid gap-2">
+                  {items.map((it) => (
+                    <a key={it.label} href={it.href} className="rounded-lg px-2 py-2 text-sm hover:bg-neutral-50">
+                      {it.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+      );
+    }
+
+    // ======================
+    // HERO (destacada rotatoria + secundarias)
+    // ======================
+    function Hero({ articles }) {
+      const featured = useMemo(() => articles.filter(a => a.featured).sort((a,b) => new Date(b.date) - new Date(a.date)), [articles]);
+      const secondaries = useMemo(() => articles.filter(a => !a.featured).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,6), [articles]);
+      const [idx, setIdx] = useState(0);
+      const timerRef = useRef(null);
+
+      useEffect(() => {
+        if (!featured.length) return;
+        timerRef.current = setInterval(() => setIdx(i => (i + 1) % featured.length), 6000);
+        return () => clearInterval(timerRef.current);
+      }, [featured.length]);
+
+      const current = featured.length ? featured[idx] : articles[0];
+
+      return (
+        <section className="mt-6">
+          {/* Cinta de secundarias */}
+          <div className="mb-3 flex gap-3 overflow-x-auto pb-2">
+            {secondaries.map((a) => (
+              <article key={a.id} className="min-w-[240px] flex-1 rounded-xl border border-neutral-200 bg-white hover:shadow-sm">
+                <div className="aspect-[3/2] w-full overflow-hidden rounded-t-xl">
+                  <img src={a.image} alt="" className="h-full w-full object-cover" />
+                </div>
+                <div className="p-3">
+                  <div className="text-[11px] uppercase tracking-wide text-neutral-500">{a.category}</div>
+                  <h3 className="line-clamp-2 text-sm font-semibold leading-snug">{a.title}</h3>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {/* Destacada rotatoria (una visible) */}
+          {current && (
+            <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+              <button
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-neutral-300 bg-white/90 p-2 backdrop-blur hover:bg-white"
+                onClick={() => setIdx((i) => (i - 1 + (featured.length || 1)) % (featured.length || 1))}
+                aria-label="Anterior"
+              >
+                ‹
+              </button>
+              <button
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-neutral-300 bg-white/90 p-2 backdrop-blur hover:bg-white"
+                onClick={() => setIdx((i) => (i + 1) % (featured.length || 1))}
+                aria-label="Siguiente"
+              >
+                ›
+              </button>
+
+              <div className="grid gap-0 md:grid-cols-2">
+                <div className="aspect-video w-full overflow-hidden md:aspect-auto md:h-[420px]">
+                  <img src={current.image} alt="" className="h-full w-full object-cover" />
+                </div>
+                <div className="flex flex-col justify-center p-6 md:p-10">
+                  <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">{current.category} • {new Date(current.date).toLocaleDateString()}</div>
+                  <h2 className="mb-2 text-2xl font-bold md:text-3xl">{current.title}</h2>
+                  <p className="mb-4 text-neutral-700">{current.summary}</p>
+                  <a href="#" className="inline-block rounded-xl bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-black">Leer nota</a>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    // ======================
+    // Listado de últimas
+    // ======================
+    function NewsStream({ articles }) {
+      const ordered = useMemo(() => [...articles].sort((a, b) => new Date(b.date) - new Date(a.date)), [articles]);
+      return (
+        <section className="mt-10" id="local">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-lg font-semibold">Últimas</h3>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {ordered.map((a) => (
+              <article key={a.id} className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white hover:shadow-sm">
+                <div className="relative aspect-[16/10] overflow-hidden">
+                  <img src={a.image} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                </div>
+                <div className="p-4">
+                  <div className="mb-1 text-[11px] uppercase tracking-wide text-neutral-500">{a.category}</div>
+                  <h4 className="mb-1 line-clamp-2 font-semibold">{a.title}</h4>
+                  <p className="line-clamp-2 text-sm text-neutral-700">{a.summary}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    // ======================
+    // Columnas en video (TikTok)
+    // ======================
+    function VideoColumns({ tiktoks }) {
+      return (
+        <section className="mt-12" id="opinion">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-lg font-semibold">Columnas en video (TikTok)</h3>
+          </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {tiktoks.map((url, i) => (
+              <div key={i} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+                <iframe title={`tiktok-${i}`} src={`https://www.tiktok.com/embed/v2/${extractVideoId(url)}`} allow="encrypted-media;" frameBorder="0" height="640" width="100%" />
+                <div className="break-all p-3 text-xs text-neutral-500">{url}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    }
+    const extractVideoId = (url) => (url.match(/video\/(\d+)/)?.[1] ?? "");
+
+    // ======================
+    // Panel de administración (CRUD simple con localStorage)
+    // ======================
+    function AdminPanel({ articles, setArticles, tiktoks, setTiktoks, onClose }) {
+      const empty = { id: uuid(), title: "", summary: "", image: "", category: "Local", date: new Date().toISOString(), featured: false };
+      const [draft, setDraft] = useState(empty);
+      const [tikDraft, setTikDraft] = useState("");
+
+      const addArticle = () => {
+        if (!draft.title || !draft.image) return alert("Agrega al menos título e imagen");
+        setArticles((prev) => [{ ...draft }, ...prev]);
+        setDraft({ ...empty, id: uuid() });
+      };
+      const removeArticle = (id) => setArticles((prev) => prev.filter((a) => a.id !== id));
+      const setAsFeatured = (id) => setArticles((prev) => prev.map((a) => ({ ...a, featured: a.id === id ? true : a.featured })));
+
+      const addTikTok = () => { if (!tikDraft) return; setTiktoks((p) => [tikDraft, ...p]); setTikDraft(""); };
+      const removeTik = (i) => setTiktoks((p) => p.filter((_, idx) => idx !== i));
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4">
+          <div className="max-h-[92vh] w-full max-w-4xl overflow-auto rounded-2xl bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-lg font-semibold">Actualizar portada</h3>
+              <button onClick={onClose} className="rounded-xl border border-neutral-300 px-3 py-1.5 text-sm">Cerrar</button>
+            </div>
+
+            <div className="grid gap-8 md:grid-cols-2">
+              {/* Formulario artículo */}
+              <div>
+                <h4 className="mb-2 font-semibold">Nueva nota</h4>
+                <div className="grid gap-2">
+                  <input className="rounded-xl border border-neutral-300 px-3 py-2 text-sm" placeholder="Título" value={draft.title} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} />
+                  <textarea className="rounded-xl border border-neutral-300 px-3 py-2 text-sm" placeholder="Resumen" rows={3} value={draft.summary} onChange={(e) => setDraft((d) => ({ ...d, summary: e.target.value }))} />
+                  <input className="rounded-xl border border-neutral-300 px-3 py-2 text-sm" placeholder="URL de imagen" value={draft.image} onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <select className="rounded-xl border border-neutral-300 px-3 py-2 text-sm" value={draft.category} onChange={(e) => setDraft((d) => ({ ...d, category: e.target.value }))}>
+                      {['Local','Nacional','Opinión','Economía','Espectáculos','Deportes','Cultura','Internacional'].map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                    <input type="datetime-local" className="rounded-xl border border-neutral-300 px-3 py-2 text-sm" value={toLocalInput(draft.date)} onChange={(e) => setDraft((d) => ({ ...d, date: new Date(e.target.value).toISOString() }))} />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={draft.featured} onChange={(e) => setDraft((d) => ({ ...d, featured: e.target.checked }))} />
+                      Destacada
+                    </label>
+                    <button onClick={addArticle} className="rounded-xl bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-black">
+                      <span className="mr-1">＋</span> Agregar a portada
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Lista artículos */}
+              <div>
+                <h4 className="mb-2 font-semibold">Notas (clic para destacar / borrar)</h4>
+                <div className="grid gap-3">
+                  {articles.map((a) => (
+                    <div key={a.id} className="flex items-center gap-3 rounded-xl border border-neutral-200 p-2">
+                      <img src={a.image} alt="" className="h-14 w-20 rounded-lg object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium">{a.title}</div>
+                        <div className="text-xs text-neutral-500">{a.category} • {new Date(a.date).toLocaleString()}</div>
+                      </div>
+                      {!a.featured && (
+                        <button onClick={() => setAsFeatured(a.id)} className="rounded-lg border border-neutral-300 px-2 py-1 text-xs">Destacar</button>
+                      )}
+                      <button onClick={() => removeArticle(a.id)} className="rounded-lg border border-neutral-300 px-2 py-1 text-xs text-red-600">Eliminar</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* TikTok manager */}
+            <div className="mt-8">
+              <h4 className="mb-2 font-semibold">Columnas en video (TikTok)</h4>
+              <div className="mb-3 flex items-center gap-2">
+                <input className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm" placeholder="Pega URL de TikTok (https://www.tiktok.com/@user/video/xxxxxxxxx)" value={tikDraft} onChange={(e) => setTikDraft(e.target.value)} />
+                <button onClick={addTikTok} className="rounded-xl bg-neutral-900 px-3 py-2 text-sm font-medium text-white">Agregar</button>
+              </div>
+              <div className="grid gap-2">
+                {tiktoks.map((t, i) => (
+                  <div key={i} className="flex items-center justify-between rounded-xl border border-neutral-200 p-2 text-sm">
+                    <span className="truncate pr-2">{t}</span>
+                    <button onClick={() => removeTik(i)} className="rounded-lg border border-neutral-300 px-2 py-1 text-xs text-red-600">Quitar</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const toLocalInput = (iso) => {
+      const d = new Date(iso);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+
+    // ======================
+    // Footer (según referencia visual)
+    // ======================
+    function Footer() {
+      return (
+        <footer className="bg-neutral-800 text-neutral-200">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 md:grid-cols-2">
+            <div>
+              <div className="mb-3 text-2xl font-bold tracking-tight"><span className="rounded bg-white/10 px-2 py-1">El</span> Brevario Político</div>
+              <h4 className="mb-2 text-lg font-semibold">NOSOTROS</h4>
+              <p className="text-sm text-neutral-400">
+                Periódico digital en tiempo real con información preferentemente del estado de Chihuahua y diversas secciones. En línea desde el 10 de marzo de 1998, pionero en su tipo en el mundo.
+              </p>
+              <div className="mt-3 flex gap-3 text-sm text-neutral-400">
+                <a href="#" className="hover:text-white">FB</a>
+                <a href="#" className="hover:text-white">TW</a>
+                <a href="#" className="hover:text-white">YT</a>
+                <a href="#" className="hover:text-white">RSS</a>
+              </div>
+            </div>
+            <div>
+              <h4 className="mb-2 text-lg font-semibold">INFORMACIÓN ADICIONAL</h4>
+              <ul className="space-y-1 text-sm text-neutral-400">
+                <li><strong className="text-neutral-200">Director General:</strong> Miguel Fierro Serna</li>
+                <li><strong className="text-neutral-200">Director Editorial:</strong> Pedro Fierro Serna</li>
+                <li><strong className="text-neutral-200">Gerente:</strong> Mario Rosales Espinoza</li>
+                <li><strong className="text-neutral-200">Tel:</strong> —</li>
+                <li><strong className="text-neutral-200">Dirección:</strong> Chihuahua</li>
+                <li><strong className="text-neutral-200">Email:</strong> tiempo@tiempo.com.mx</li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-neutral-700 py-3 text-center text-xs text-neutral-500">© Tiempo.com.mx 2019. Todos los derechos reservados.</div>
+        </footer>
+      );
+    }
+
+    // Renderizar la aplicación en el DOM
+    const root = createRoot(document.getElementById('root'));
+    root.render(React.createElement(BrevarioPoliticoApp));
+  </script>
+</body>
+</html>
